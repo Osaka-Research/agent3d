@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agent3D Playground — Pure-Rust WASM 3D CAD Engine</title>
+  <meta name="description" content="Run Agent3D-Pipe in your browser via ~0.8 MB WebAssembly. Interactive 3D viewer, live parametric sliders, 4-view studio renders, SVG blueprints, and GLB/STEP/3MF/STL export." />
+  <style>
+    :root {
+      --bg: #0e1116;
+      --panel: #151a22;
+      --panel-2: #1b222d;
+      --border: #283242;
+      --text: #e6edf3;
+      --muted: #8b99ab;
+      --accent: #f97316;
+      --accent-hover: #fb923c;
+      --ok: #22c55e;
+      --err: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand .tag {
+      font-size: 11px;
+      font-family: var(--mono);
+      color: var(--muted);
+      padding: 2px 7px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button, select {
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 11px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    button:hover, select:hover {
+      background: #232c3b;
+      border-color: #3a485f;
+    }
+
+    button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #111;
+      font-weight: 600;
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    button.active {
+      background: #2b3648;
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .gh-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      padding: 6px 8px;
+      border-radius: 6px;
+    }
+
+    .gh-link:hover {
+      color: var(--text);
+      background: var(--panel-2);
+    }
+
+    main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(320px, 440px) 1fr;
+    }
+
+    .left-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      border-right: 1px solid var(--border);
+      background: var(--panel);
+    }
+
+    .pane-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-2);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .pane-header strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    #code {
+      flex: 1;
+      min-height: 180px;
+      width: 100%;
+      resize: none;
+      border: none;
+      padding: 12px 14px;
+      background: var(--bg);
+      color: #e6edf3;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.55;
+      tab-size: 2;
+    }
+
+    .params-box {
+      border-top: 1px solid var(--border);
+      max-height: 210px;
+      overflow-y: auto;
+      background: var(--panel);
+    }
+
+    .params-list {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .param-row {
+      display: grid;
+      grid-template-columns: 110px 1fr 56px;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .param-row label {
+      font-family: var(--mono);
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .param-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .param-row .val {
+      font-family: var(--mono);
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .console-box {
+      border-top: 1px solid var(--border);
+      background: #0b0e13;
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      max-height: 150px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .console-box.ok { color: #b7f5cc; }
+    .console-box.err { color: #fca5a5; }
+    .console-box.muted { color: var(--muted); }
+
+    .right-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--bg);
+    }
+
+    .viewport-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .view-tabs, .export-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .viewport-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 40%, #1c2432 0%, #0d1117 75%);
+    }
+
+    #canvas3d {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #pngView {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: none;
+      background: #fff;
+      border-radius: 4px;
+    }
+
+    #svgView {
+      width: 100%;
+      height: 100%;
+      display: none;
+      overflow: auto;
+      padding: 12px;
+      background: #f8fafc;
+    }
+
+    #svgView svg {
+      width: 100%;
+      height: auto;
+      max-height: 100%;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .status-pill {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      background: rgba(14, 17, 22, 0.86);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .status-pill .ok-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+      margin-right: 6px;
+    }
+
+    .status-pill .err-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--err);
+      margin-right: 6px;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    @media (max-width: 860px) {
+      body { overflow: auto; }
+      main {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 440px;
+      }
+      .left-pane {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      #code { min-height: 200px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Agent3D Playground</h1>
+      <span class="tag">WASM · 0.8 MB · Client-Only</span>
+    </div>
+    <div class="toolbar">
+      <label for="presetSelect" class="checkbox-label">Preset:</label>
+      <select id="presetSelect" aria-label="Select 3D model preset"></select>
+      <label class="checkbox-label">
+        <input type="checkbox" id="sceneMode" checked />
+        All parts (--scene)
+      </label>
+      <button id="runBtn" class="primary" title="Run script (Ctrl+Enter)">Run</button>
+      <a class="gh-link" href="https://github.com/Osaka-Research/agent3d" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="left-pane" aria-label="Code editor and parameters">
+      <div class="pane-header">
+        <strong>Agent3D-Pipe Script</strong>
+        <span>Ctrl+Enter to run</span>
+      </div>
+      <textarea id="code" spellcheck="false" aria-label="Agent3D-Pipe code editor"></textarea>
+
+      <div class="params-box" id="paramsBox" hidden>
+        <div class="pane-header">
+          <strong>Parametric Sliders</strong>
+          <span id="paramCount">0 params</span>
+        </div>
+        <div class="params-list" id="paramsList"></div>
+      </div>
+
+      <div class="console-box muted" id="consoleOut" role="status" aria-live="polite">Loading agent3d.wasm...</div>
+    </section>
+
+    <section class="right-pane" aria-label="3D viewport and exports">
+      <div class="viewport-bar">
+        <div class="view-tabs" role="tablist" aria-label="Preview mode">
+          <button class="active" data-view="3d" role="tab" aria-selected="true">Interactive 3D</button>
+          <button data-view="png" role="tab" aria-selected="false">4-View Studio PNG</button>
+          <button data-view="svg" role="tab" aria-selected="false">SVG Blueprint</button>
+          <label class="checkbox-label" style="margin-left: 6px;">
+            <input type="checkbox" id="wireframeToggle" />
+            Wireframe
+          </label>
+        </div>
+
+        <div class="export-bar" aria-label="Export model">
+          <button data-export="glb">GLB</button>
+          <button data-export="step">STEP</button>
+          <button data-export="3mf">3MF</button>
+          <button data-export="stl">STL</button>
+          <button data-export="obj">OBJ</button>
+          <button data-export="png">PNG</button>
+          <button data-export="svg">SVG</button>
+        </div>
+      </div>
+
+      <div class="viewport-stage">
+        <canvas id="canvas3d"></canvas>
+        <img id="pngView" alt="4-view studio render from Agent3D WASM" />
+        <div id="svgView"></div>
+        <div class="status-pill" id="statusPill">Initializing WebAssembly...</div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import * as THREE from "https://esm.sh/three@0.170.0";
+    import { OrbitControls } from "https://esm.sh/three@0.170.0/examples/jsm/controls/OrbitControls.js";
+    import { GLTFLoader } from "https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js";
+
+    const PRESETS = {
+      flange: {
+        label: "Steel Mounting Flange",
+        code: `# Parametric mounting flange — drag sliders below
+units("mm")
+width = 80    # [50..140, step=2]
+depth = 44    # [30..80, step=2]
+thick = 8     # [4..20, step=1]
+bore_r = 11   # [5..18, step=0.5]
+hole_r = 4.5  # [2..8, step=0.5]
+
+hx = width * 0.36
+hy = depth * 0.30
+
+flange = box(width, depth, thick)
+  | bevel("vertical", 4, segs=3)
+  | mat("brushed_steel", color=(0.58, 0.69, 0.82), metallic=0.88, roughness=0.26)
+  | cut(cyl(bore_r, thick * 2))
+  | cut(cyl(hole_r, thick * 2), at=[(-hx, -hy, 0), (-hx, hy, 0), (hx, -hy, 0), (hx, hy, 0)])
+`
+      },
+      enclosure: {
+        label: "Beveled Electronics Enclosure",
+        code: `# Shelled enclosure with corner bosses
+units("mm")
+w = 90        # [50..150, step=2]
+d = 60        # [40..110, step=2]
+h = 34        # [18..60, step=2]
+wall = 3      # [1.5..6, step=0.5]
+chamfer = 4   # [1..10, step=0.5]
+
+bx = w / 2 - wall - 5
+by = d / 2 - wall - 5
+
+body = box(w, d, h)
+  | bevel("vertical", chamfer, segs=3)
+  | shell(wall, open_top=true)
+  | mat("matte_slate", color=(0.24, 0.29, 0.36), metallic=0.1, roughness=0.55)
+
+boss = cyl(4.5, h - wall - 4)
+  | cut(cyl(1.8, h))
+  | mat("brass_insert", color=(0.82, 0.66, 0.32), metallic=0.85, roughness=0.3)
+
+enclosure = body | add(boss, at=[(-bx, -by, 0), (-bx, by, 0), (bx, -by, 0), (bx, by, 0)])
+`
+      },
+      bolt: {
+        label: "Helical Hex Bolt",
+        code: `# Mechanical hex bolt with helical thread
+units("mm")
+head_r = 10   # [6..18, step=0.5]
+head_h = 7    # [4..14, step=0.5]
+shaft_r = 5   # [3..10, step=0.5]
+pitch = 2.0   # [1.0..4.0, step=0.25]
+turns = 10    # [4..18, step=1]
+
+head = cyl(head_r, head_h, segs=6, z0=0)
+  | bevel("top_rim", 1.0, segs=2)
+
+shank = thread(shaft_r - 0.7, shaft_r, pitch, turns)
+  | align_z0(head_h)
+
+bolt = head
+  | add(shank)
+  | mat("titanium", color=(0.72, 0.74, 0.78), metallic=0.92, roughness=0.22)
+`
+      },
+      gear: {
+        label: "Spur Gear with Hub",
+        code: `# Involute-profile spur gear with raised hub and bore
+units("mm")
+teeth = 20    # [10..36, step=2]
+mod = 2.5     # [1.5..5.0, step=0.25]
+thick = 10    # [4..20, step=1]
+bore_r = 7    # [3..14, step=0.5]
+
+wheel = gear(teeth, m=mod, h=thick, bore=bore_r)
+hub = cyl(bore_r + 6, thick + 6) | cut(cyl(bore_r, thick + 10))
+
+spur_gear = wheel
+  | add(hub)
+  | mat("anodized_orange", color=(0.88, 0.42, 0.16), metallic=0.75, roughness=0.32)
+`
+      },
+      duct: {
+        label: "Lofted Copper Duct",
+        code: `# Square-to-round lofted transition duct
+units("mm")
+base = 24     # [14..40, step=1]
+top_r = 15    # [8..28, step=1]
+height = 48   # [24..80, step=2]
+
+sq = [(-base, -base), (base, -base), (base, base), (-base, base)]
+ring = [(top_r * cos(i * 2 * pi / 24), top_r * sin(i * 2 * pi / 24)) for i in range(24)]
+
+duct = loft([(0, sq), (height, ring)], t=2.5)
+  | mat("copper", color=(0.82, 0.48, 0.34), metallic=0.9, roughness=0.28)
+`
+      }
+    };
+
+    const codeEl = document.getElementById("code");
+    const presetSelect = document.getElementById("presetSelect");
+    const sceneModeEl = document.getElementById("sceneMode");
+    const runBtn = document.getElementById("runBtn");
+    const consoleOut = document.getElementById("consoleOut");
+    const statusPill = document.getElementById("statusPill");
+    const paramsBox = document.getElementById("paramsBox");
+    const paramsList = document.getElementById("paramsList");
+    const paramCount = document.getElementById("paramCount");
+    const canvas3d = document.getElementById("canvas3d");
+    const pngView = document.getElementById("pngView");
+    const svgView = document.getElementById("svgView");
+    const wireframeToggle = document.getElementById("wireframeToggle");
+
+    // Populate presets
+    for (const [key, item] of Object.entries(PRESETS)) {
+      const opt = document.createElement("option");
+      opt.value = key;
+      opt.textContent = item.label;
+      presetSelect.appendChild(opt);
+    }
+
+    // Load Agent3D edge/WASM module (works both from repo root /playground/ and Pages root /)
+    async function initWasm() {
+      const candidates = [
+        ["./lib/edge.mjs", "./wasm/agent3d.wasm"],
+        ["../lib/edge.mjs", "../wasm/agent3d.wasm"],
+      ];
+      let lastErr;
+      for (const [edgePath, wasmPath] of candidates) {
+        try {
+          const mod = await import(edgePath);
+          const resp = await fetch(wasmPath);
+          if (!resp.ok) throw new Error(`HTTP ${resp.status} loading ${wasmPath}`);
+          const bytes = new Uint8Array(await resp.arrayBuffer());
+          const engine = await mod.loadAgent3D(bytes);
+          return engine;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr;
+    }
+
+    // Three.js scene setup
+    const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.001, 5000);
+    camera.position.set(2.5, 2.0, 2.5);
+
+    const controls = new OrbitControls(camera, canvas3d);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+
+    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.1);
+    scene.add(hemi);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.8);
+    keyLight.position.set(5, 8, 6);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.7);
+    rimLight.position.set(-6, 4, -5);
+    scene.add(rimLight);
+
+    const grid = new THREE.GridHelper(10, 20, 0x334155, 0x1e293b);
+    grid.position.y = -0.001;
+    scene.add(grid);
+
+    let modelGroup = null;
+    const gltfLoader = new GLTFLoader();
+
+    function resizeRenderer() {
+      const rect = canvas3d.parentElement.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      renderer.setSize(rect.width, rect.height, false);
+      camera.aspect = rect.width / rect.height;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener("resize", resizeRenderer);
+    resizeRenderer();
+
+    (function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    })();
+
+    function applyWireframe() {
+      if (!modelGroup) return;
+      const wf = wireframeToggle.checked;
+      modelGroup.traverse((obj) => {
+        if (obj.isMesh && obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((m) => { m.wireframe = wf; });
+        }
+      });
+    }
+    wireframeToggle.addEventListener("change", applyWireframe);
+
+    function fitCamera(object) {
+      const box = new THREE.Box3().setFromObject(object);
+      if (box.isEmpty()) return;
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z, 0.01);
+
+      grid.position.y = box.min.y - maxDim * 0.002;
+      grid.scale.setScalar(Math.max(maxDim * 0.4, 0.05));
+
+      const dist = maxDim * 1.9;
+      camera.position.set(center.x + dist * 0.75, center.y + dist * 0.55, center.z + dist * 0.85);
+      camera.near = Math.max(maxDim / 1000, 0.0001);
+      camera.far = maxDim * 100;
+      camera.updateProjectionMatrix();
+      controls.target.copy(center);
+      controls.update();
+    }
+
+    function loadGlbIntoScene(glbBytes) {
+      return new Promise((resolve, reject) => {
+        const ab = glbBytes.buffer.slice(glbBytes.byteOffset, glbBytes.byteOffset + glbBytes.byteLength);
+        gltfLoader.parse(ab, "", (gltf) => {
+          if (modelGroup) {
+            scene.remove(modelGroup);
+            modelGroup.traverse((o) => {
+              if (o.isMesh) {
+                o.geometry?.dispose();
+                if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose());
+                else o.material?.dispose();
+              }
+            });
+          }
+          modelGroup = gltf.scene;
+          scene.add(modelGroup);
+          applyWireframe();
+          fitCamera(modelGroup);
+          resolve();
+        }, reject);
+      });
+    }
+
+    // Parametric slider extraction (matches top-level `name = number # [min..max, step=s]`)
+    const PARAM_RE = /^([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*(-?\d+(?:\.\d+)?)\s*(?:#\s*\[\s*(-?\d+(?:\.\d+)?)\s*\.\.\s*(-?\d+(?:\.\d+)?)(?:\s*,\s*step\s*=\s*(\d+(?:\.\d+)?))?\s*\])?/;
+
+    function parseParams(source) {
+      const lines = source.split("\n");
+      const out = [];
+      lines.forEach((line, idx) => {
+        const m = line.match(PARAM_RE);
+        if (!m) return;
+        const name = m[1];
+        const value = parseFloat(m[2]);
+        const hasBounds = m[3] !== undefined && m[4] !== undefined;
+        const min = hasBounds ? parseFloat(m[3]) : Math.min(0, value * 0.25);
+        const max = hasBounds ? parseFloat(m[4]) : Math.max(value * 2, value + 10);
+        const step = m[5] !== undefined ? parseFloat(m[5]) : (Number.isInteger(value) ? 1 : 0.1);
+        out.push({ name, value, min, max, step, lineIdx: idx });
+      });
+      return out;
+    }
+
+    let engine = null;
+    let activeView = "3d";
+    let lastPngUrl = null;
+    let debounceTimer = null;
+
+    function rebuildSliders() {
+      const params = parseParams(codeEl.value);
+      paramsList.innerHTML = "";
+      if (params.length === 0) {
+        paramsBox.hidden = true;
+        return;
+      }
+      paramsBox.hidden = false;
+      paramCount.textContent = `${params.length} param${params.length === 1 ? "" : "s"}`;
+
+      for (const p of params) {
+        const row = document.createElement("div");
+        row.className = "param-row";
+
+        const lbl = document.createElement("label");
+        lbl.textContent = p.name;
+        lbl.htmlFor = `param-${p.name}`;
+
+        const input = document.createElement("input");
+        input.type = "range";
+        input.id = `param-${p.name}`;
+        input.min = String(p.min);
+        input.max = String(p.max);
+        input.step = String(p.step);
+        input.value = String(p.value);
+
+        const valEl = document.createElement("span");
+        valEl.className = "val";
+        valEl.textContent = String(p.value);
+
+        input.addEventListener("input", () => {
+          valEl.textContent = input.value;
+          const lines = codeEl.value.split("\n");
+          const cur = lines[p.lineIdx];
+          if (cur) {
+            lines[p.lineIdx] = cur.replace(
+              /^([a-zA-Z_][a-zA-Z0-9_]*\s*=\s*)(-?\d+(?:\.\d+)?)/,
+              `$1${input.value}`
+            );
+            codeEl.value = lines.join("\n");
+          }
+          clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(() => evaluate(false), 60);
+        });
+
+        row.append(lbl, input, valEl);
+        paramsList.appendChild(row);
+      }
+    }
+
+    async function evaluate(refreshSliders = true) {
+      if (!engine) return;
+      if (refreshSliders) rebuildSliders();
+
+      const t0 = performance.now();
+      const useScene = sceneModeEl.checked;
+      const session = engine.createSession();
+      try {
+        const obs = session.eval(codeEl.value, { strict: true });
+        const glb = useScene ? session.exportSceneBytes("glb") : session.exportBytes("glb");
+        await loadGlbIntoScene(glb);
+
+        if (activeView === "png") {
+          const png = useScene
+            ? session.exportScenePngBytes(512, "quad")
+            : session.exportBytes("png", { size: 512, view: "quad" });
+          if (lastPngUrl) URL.revokeObjectURL(lastPngUrl);
+          lastPngUrl = URL.createObjectURL(new Blob([png], { type: "image/png" }));
+          pngView.src = lastPngUrl;
+        } else if (activeView === "svg") {
+          const svg = useScene
+            ? session.exportSceneSvg()
+            : new TextDecoder().decode(session.exportBytes("svg"));
+          svgView.innerHTML = svg;
+        }
+
+        const dt = (performance.now() - t0).toFixed(1);
+        const obsText = typeof obs === "string" ? obs : (obs?.text || JSON.stringify(obs));
+        consoleOut.className = "console-box ok";
+        consoleOut.textContent = `${obsText}\n\nGLB: ${(glb.byteLength / 1024).toFixed(1)} KB | Evaluated in ${dt} ms`;
+        statusPill.innerHTML = `<span class="ok-dot"></span>Ready · ${dt} ms · ${(glb.byteLength / 1024).toFixed(1)} KB GLB`;
+      } catch (err) {
+        consoleOut.className = "console-box err";
+        consoleOut.textContent = String(err?.message || err);
+        statusPill.innerHTML = `<span class="err-dot"></span>Eval error`;
+      } finally {
+        session.free();
+      }
+    }
+
+    function setView(view) {
+      activeView = view;
+      document.querySelectorAll(".view-tabs button[data-view]").forEach((btn) => {
+        const on = btn.dataset.view === view;
+        btn.classList.toggle("active", on);
+        btn.setAttribute("aria-selected", String(on));
+      });
+      canvas3d.style.display = view === "3d" ? "block" : "none";
+      pngView.style.display = view === "png" ? "block" : "none";
+      svgView.style.display = view === "svg" ? "block" : "none";
+      if (view === "3d") resizeRenderer();
+      evaluate(false);
+    }
+
+    document.querySelectorAll(".view-tabs button[data-view]").forEach((btn) => {
+      btn.addEventListener("click", () => setView(btn.dataset.view));
+    });
+
+    document.querySelectorAll(".export-bar button[data-export]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!engine) return;
+        const fmt = btn.dataset.export;
+        const useScene = sceneModeEl.checked;
+        const session = engine.createSession();
+        try {
+          session.eval(codeEl.value, { strict: true });
+          let bytes;
+          if (fmt === "png") {
+            bytes = useScene
+              ? session.exportScenePngBytes(768, "quad")
+              : session.exportBytes("png", { size: 768, view: "quad" });
+          } else if (fmt === "svg") {
+            const svgStr = useScene
+              ? session.exportSceneSvg()
+              : new TextDecoder().decode(session.exportBytes("svg"));
+            bytes = new TextEncoder().encode(svgStr);
+          } else {
+            bytes = useScene ? session.exportSceneBytes(fmt) : session.exportBytes(fmt);
+          }
+          const mime = fmt === "svg" ? "image/svg+xml" : fmt === "png" ? "image/png" : "application/octet-stream";
+          const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `${presetSelect.value || "model"}.${fmt}`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (err) {
+          consoleOut.className = "console-box err";
+          consoleOut.textContent = `Export .${fmt} failed: ${err?.message || err}`;
+        } finally {
+          session.free();
+        }
+      });
+    });
+
+    presetSelect.addEventListener("change", () => {
+      const p = PRESETS[presetSelect.value];
+      if (p) {
+        codeEl.value = p.code;
+        evaluate(true);
+      }
+    });
+
+    sceneModeEl.addEventListener("change", () => evaluate(false));
+    runBtn.addEventListener("click", () => evaluate(true));
+
+    codeEl.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        evaluate(true);
+      }
+    });
+
+    // Boot
+    codeEl.value = PRESETS.flange.code;
+    try {
+      engine = await initWasm();
+      await evaluate(true);
+    } catch (err) {
+      consoleOut.className = "console-box err";
+      consoleOut.textContent = `Failed to load agent3d.wasm: ${err?.message || err}`;
+      statusPill.innerHTML = `<span class="err-dot"></span>WASM load failed`;
+    }
+  </script>
+</body>
+</html>

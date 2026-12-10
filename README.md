@@ -6,8 +6,9 @@
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![WASM](https://img.shields.io/badge/WASM-~0.8%20MB-654FF0?logo=webassembly)](wasm/agent3d.wasm)
 [![MCP Ready](https://img.shields.io/badge/MCP-4%20Tools-00A86B)](#for-ai-agents)
+[![Live Playground](https://img.shields.io/badge/Playground-Try%20in%20Browser-f97316)](https://osaka-research.github.io/agent3d/)
 
-[Features](#features) · [Quickstart](#quickstart) · [For AI Agents](#for-ai-agents) · [Contributing & Roadmap](#contributing--roadmap) · [License & Attribution](#license--attribution)
+[Live Playground](https://osaka-research.github.io/agent3d/) · [Features](#features) · [Quickstart](#quickstart) · [For AI Agents](#for-ai-agents) · [Contributing & Roadmap](#contributing--roadmap) · [License & Attribution](#license--attribution)
 
 <p align="center">
   <img src="assets/readme_hero.png" alt="Agent3D — Pure-Rust Headless 3D Engine for AI Agents" width="100%" />
@@ -39,7 +40,17 @@ Agent3D replaces headless Blender's 3D mesh modeling, boolean, and studio-previe
 
 ## Quickstart
 
-### Option 1 — Zero-Install via npm (Cross-Platform WASM)
+### Option 0 — Try Immediately in Browser (Zero Install)
+
+Open the **[Agent3D Interactive Playground](https://osaka-research.github.io/agent3d/)** — runs the ~0.8 MB `agent3d.wasm` engine 100% client-side with live parametric sliders, Three.js 3D preview, 4-view studio PNGs, SVG blueprints, and `.glb`/`.step`/`.3mf`/`.stl`/`.obj` export.
+
+### Option 1 — Prebuilt Native Binary (Linux / macOS)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Osaka-Research/agent3d/main/scripts/install.sh | sh
+```
+
+### Option 2 — Zero-Install via npm (Cross-Platform WASM)
 
 ```bash
 npx -y agent3d eval --strict --out flange.glb --render flange.png --draw flange.svg <<'EOF'

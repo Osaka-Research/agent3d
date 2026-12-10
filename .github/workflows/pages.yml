@@ -1,0 +1,56 @@
+name: Deploy Playground to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "playground/**"
+      - "lib/**"
+      - "wasm/**"
+      - "crates/agent3d-wasm/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Binaryen (wasm-opt)
+        run: sudo apt-get update && sudo apt-get install -y binaryen
+      - name: Build optimized wasm/agent3d.wasm
+        run: npm run build:wasm && ls -lh wasm/agent3d.wasm
+      - name: Assemble GitHub Pages bundle
+        run: |
+          mkdir -p _site/lib _site/wasm
+          cp playground/index.html _site/index.html
+          cp lib/*.mjs lib/*.d.ts _site/lib/
+          cp wasm/agent3d.wasm _site/wasm/agent3d.wasm
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

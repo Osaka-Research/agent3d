@@ -1,0 +1,118 @@
+name: Release Cross-Platform Binaries & WASM
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (optional, e.g. v0.4.6)"
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-native:
+    name: Build (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: linux-x86_64
+            os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            ext: ""
+            archive: tar.gz
+            extra_rustflags: "-C target-feature=+crt-static"
+          - label: linux-aarch64
+            os: ubuntu-latest
+            target: aarch64-unknown-linux-musl
+            ext: ""
+            archive: tar.gz
+            extra_rustflags: "-C target-feature=+crt-static -C linker=rust-lld -C linker-flavor=ld.lld -C link-self-contained=yes"
+          - label: macos-aarch64
+            os: macos-14
+            target: aarch64-apple-darwin
+            ext: ""
+            archive: tar.gz
+            extra_rustflags: ""
+          - label: windows-x86_64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            ext: ".exe"
+            archive: zip
+            extra_rustflags: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+      - name: Install musl-tools (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Build agent3d CLI and MCP server
+        shell: bash
+        env:
+          RUSTFLAGS: "--remap-path-prefix=${{ github.workspace }}=/src ${{ matrix.extra_rustflags }}"
+        run: |
+          cargo build --locked --release --target ${{ matrix.target }} -p agent3d-cli -p agent3d-mcp
+          out="target/${{ matrix.target }}/release"
+          mkdir -p dist
+          if [ "${{ matrix.archive }}" = "tar.gz" ]; then
+            tar -czf "dist/agent3d-${{ matrix.label }}.tar.gz" -C "$out" "agent3d${{ matrix.ext }}" "agent3d-mcp${{ matrix.ext }}"
+          else
+            7z a "dist/agent3d-${{ matrix.label }}.zip" "$out/agent3d${{ matrix.ext }}" "$out/agent3d-mcp${{ matrix.ext }}"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.label }}
+          path: dist/*
+
+  build-wasm:
+    name: Build WASM Bundle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Binaryen (wasm-opt)
+        run: sudo apt-get update && sudo apt-get install -y binaryen
+      - name: Build & verify wasm/agent3d.wasm
+        run: |
+          npm run build:wasm
+          npm test
+          mkdir -p dist
+          cp wasm/agent3d.wasm dist/agent3d.wasm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-wasm
+          path: dist/agent3d.wasm
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-native, build-wasm]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd release-assets
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-assets/*
