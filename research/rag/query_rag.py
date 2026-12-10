@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stdlib-only hybrid FTS5 BM25 + TF-IDF cosine RAG query engine for sculta-print."""
+"""Stdlib-only hybrid FTS5 BM25 + TF-IDF cosine RAG query engine for agent3d-print."""
 
 from __future__ import annotations
 
@@ -223,7 +223,7 @@ def query_kb(
     fault_prefix: str | None = None,
     top_k: int = 5,
 ) -> dict[str, Any]:
-    """Query the sculta-print SQLite RAG knowledge base with hybrid BM25 + TF-IDF scoring."""
+    """Query the agent3d-print SQLite RAG knowledge base with hybrid BM25 + TF-IDF scoring."""
     t0 = time.perf_counter()
     resolved_db = Path(db_path)
     if conn is None and not resolved_db.exists():
@@ -566,7 +566,7 @@ search = query_kb
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Query the sculta-print SQLite FTS5 + TF-IDF RAG knowledge base.")
+    parser = argparse.ArgumentParser(description="Query the agent3d-print SQLite FTS5 + TF-IDF RAG knowledge base.")
     parser.add_argument("--query", default="", help="Search query text.")
     parser.add_argument("--domain", choices=["software", "manufacturer", "paper", "report"], default=None)
     parser.add_argument("--tech", default=None, help="Technology filter (e.g. fdm, msla, sla, sls).")

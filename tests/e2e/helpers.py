@@ -1,4 +1,4 @@
-"""Opaque-box E2E test helpers for sculta-print (Python 3 stdlib + optional tiktoken)."""
+"""Opaque-box E2E test helpers for agent3d-print (Python 3 stdlib + optional tiktoken)."""
 
 from __future__ import annotations
 
@@ -27,8 +27,8 @@ RESEARCH_DIR = REPO_ROOT / "research"
 CRATES_DIR = REPO_ROOT / "crates"
 
 BASELINE_SIZES = {
-    "sculta": 1818160,
-    "sculta-mcp": 1775040,
+    "agent3d": 1818160,
+    "agent3d-mcp": 1775040,
     "wasm": 786102,
 }
 
@@ -95,11 +95,11 @@ EXPECTED_HEAT_INSERTS: tuple[str, ...] = (
     "M5",
 )
 
-_SCULTA_PRINT_BUILT: pathlib.Path | None = None
+_AGENT3D_PRINT_BUILT: pathlib.Path | None = None
 
 
 class SkipNotBuilt(Exception):
-    """Raised when an optional artifact (sculta-print or research/) is not built yet."""
+    """Raised when an optional artifact (agent3d-print or research/) is not built yet."""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -177,46 +177,46 @@ def run_cmd(
     )
 
 
-def find_sculta_bin() -> pathlib.Path:
+def find_agent3d_bin() -> pathlib.Path:
     for candidate in (
-        os.environ.get("SCULTA_BIN"),
-        str(REPO_ROOT / "target" / "release" / "sculta"),
-        str(REPO_ROOT / "target" / "debug" / "sculta"),
+        os.environ.get("AGENT3D_BIN"),
+        str(REPO_ROOT / "target" / "release" / "agent3d"),
+        str(REPO_ROOT / "target" / "debug" / "agent3d"),
     ):
         if candidate and pathlib.Path(candidate).is_file():
             return pathlib.Path(candidate)
-    raise FileNotFoundError("Core binary target/release/sculta not found")
+    raise FileNotFoundError("Core binary target/release/agent3d not found")
 
 
-def find_sculta_mcp_bin() -> pathlib.Path:
+def find_agent3d_mcp_bin() -> pathlib.Path:
     for candidate in (
-        os.environ.get("SCULTA_MCP_BIN"),
-        str(REPO_ROOT / "target" / "release" / "sculta-mcp"),
-        str(REPO_ROOT / "target" / "debug" / "sculta-mcp"),
+        os.environ.get("AGENT3D_MCP_BIN"),
+        str(REPO_ROOT / "target" / "release" / "agent3d-mcp"),
+        str(REPO_ROOT / "target" / "debug" / "agent3d-mcp"),
     ):
         if candidate and pathlib.Path(candidate).is_file():
             return pathlib.Path(candidate)
-    raise FileNotFoundError("Core binary target/release/sculta-mcp not found")
+    raise FileNotFoundError("Core binary target/release/agent3d-mcp not found")
 
 
-def find_sculta_print_bin() -> pathlib.Path:
-    global _SCULTA_PRINT_BUILT
-    override = os.environ.get("SCULTA_PRINT_BIN")
+def find_agent3d_print_bin() -> pathlib.Path:
+    global _AGENT3D_PRINT_BUILT
+    override = os.environ.get("AGENT3D_PRINT_BIN")
     if override:
         p = pathlib.Path(override)
         if p.is_file():
             return p
-        raise SkipNotBuilt(f"SCULTA_PRINT_BIN points to missing file: {p}")
+        raise SkipNotBuilt(f"AGENT3D_PRINT_BIN points to missing file: {p}")
 
-    if _SCULTA_PRINT_BUILT is not None and _SCULTA_PRINT_BUILT.is_file():
-        return _SCULTA_PRINT_BUILT
+    if _AGENT3D_PRINT_BUILT is not None and _AGENT3D_PRINT_BUILT.is_file():
+        return _AGENT3D_PRINT_BUILT
 
-    release_bin = REPO_ROOT / "target" / "release" / "sculta-print"
+    release_bin = REPO_ROOT / "target" / "release" / "agent3d-print"
     if release_bin.is_file():
-        _SCULTA_PRINT_BUILT = release_bin
+        _AGENT3D_PRINT_BUILT = release_bin
         return release_bin
 
-    crate_toml = CRATES_DIR / "sculta-print" / "Cargo.toml"
+    crate_toml = CRATES_DIR / "agent3d-print" / "Cargo.toml"
     if crate_toml.is_file():
         proc = run_cmd(
             [
@@ -226,28 +226,28 @@ def find_sculta_print_bin() -> pathlib.Path:
                 str(REPO_ROOT / "Cargo.toml"),
                 "--release",
                 "-p",
-                "sculta-print",
+                "agent3d-print",
             ],
             timeout=300.0,
         )
         if proc.returncode != 0:
             raise AssertionError(
-                f"Failed to build crates/sculta-print:\n{proc.stdout}\n{proc.stderr}"
+                f"Failed to build crates/agent3d-print:\n{proc.stdout}\n{proc.stderr}"
             )
         if release_bin.is_file():
-            _SCULTA_PRINT_BUILT = release_bin
+            _AGENT3D_PRINT_BUILT = release_bin
             return release_bin
 
-    debug_bin = REPO_ROOT / "target" / "debug" / "sculta-print"
+    debug_bin = REPO_ROOT / "target" / "debug" / "agent3d-print"
     if debug_bin.is_file():
-        _SCULTA_PRINT_BUILT = debug_bin
+        _AGENT3D_PRINT_BUILT = debug_bin
         return debug_bin
 
-    raise SkipNotBuilt("sculta-print crate/binary not yet created or built")
+    raise SkipNotBuilt("agent3d-print crate/binary not yet created or built")
 
 
-def require_sculta_print() -> pathlib.Path:
-    return find_sculta_print_bin()
+def require_agent3d_print() -> pathlib.Path:
+    return find_agent3d_print_bin()
 
 
 def require_research_file(rel_path: str) -> pathlib.Path:
@@ -261,9 +261,9 @@ def check_requirements_available(requires: tuple[str, ...]) -> tuple[bool, str]:
     for req in requires:
         if req == "core_baseline":
             continue
-        if req == "sculta_print":
+        if req == "agent3d_print":
             try:
-                find_sculta_print_bin()
+                find_agent3d_print_bin()
             except SkipNotBuilt as exc:
                 return False, str(exc)
         elif req == "research":
@@ -282,26 +282,26 @@ def check_requirements_available(requires: tuple[str, ...]) -> tuple[bool, str]:
     return True, ""
 
 
-def run_sculta(
+def run_agent3d(
     args: list[str],
     *,
     stdin_text: str | None = None,
     timeout: float = 30.0,
 ) -> subprocess.CompletedProcess[str]:
-    return run_cmd([str(find_sculta_bin()), *args], stdin_text=stdin_text, timeout=timeout)
+    return run_cmd([str(find_agent3d_bin()), *args], stdin_text=stdin_text, timeout=timeout)
 
 
-def run_sculta_print(
+def run_agent3d_print(
     args: list[str],
     *,
     stdin_text: str | None = None,
     timeout: float = 60.0,
 ) -> subprocess.CompletedProcess[str]:
-    bin_path = require_sculta_print()
+    bin_path = require_agent3d_print()
     return run_cmd([str(bin_path), *args], stdin_text=stdin_text, timeout=timeout)
 
 
-def run_sculta_print_json(
+def run_agent3d_print_json(
     args: list[str],
     *,
     stdin_text: str | None = None,
@@ -311,33 +311,33 @@ def run_sculta_print_json(
     full_args = list(args)
     if "--json" not in full_args:
         full_args.append("--json")
-    proc = run_sculta_print(full_args, stdin_text=stdin_text, timeout=timeout)
+    proc = run_agent3d_print(full_args, stdin_text=stdin_text, timeout=timeout)
     if not allow_nonzero and proc.returncode != 0:
         raise AssertionError(
-            f"sculta-print {' '.join(full_args)} exited {proc.returncode}:\n"
+            f"agent3d-print {' '.join(full_args)} exited {proc.returncode}:\n"
             f"STDOUT: {proc.stdout}\nSTDERR: {proc.stderr}"
         )
     raw = proc.stdout.strip()
     if not raw:
         raise AssertionError(
-            f"Expected JSON stdout from sculta-print {' '.join(full_args)}, got empty.\n"
+            f"Expected JSON stdout from agent3d-print {' '.join(full_args)}, got empty.\n"
             f"rc={proc.returncode} stderr={proc.stderr}"
         )
     try:
         parsed = json.loads(raw)
     except json.JSONDecodeError as exc:
         raise AssertionError(
-            f"Invalid JSON from sculta-print {' '.join(full_args)}: {exc}\nRAW:\n{raw}"
+            f"Invalid JSON from agent3d-print {' '.join(full_args)}: {exc}\nRAW:\n{raw}"
         ) from exc
     return proc, parsed
 
 
-def verify_sculta_fixture(path: pathlib.Path, *, expect_ok: bool = True) -> dict[str, Any]:
-    proc = run_sculta(["eval", "--strict", "--json"], stdin_text=path.read_text(encoding="utf-8"))
+def verify_agent3d_fixture(path: pathlib.Path, *, expect_ok: bool = True) -> dict[str, Any]:
+    proc = run_agent3d(["eval", "--strict", "--json"], stdin_text=path.read_text(encoding="utf-8"))
     if expect_ok:
         if proc.returncode != 0:
             raise AssertionError(
-                f"Valid fixture {path.name} failed sculta eval --strict (rc={proc.returncode}): "
+                f"Valid fixture {path.name} failed agent3d eval --strict (rc={proc.returncode}): "
                 f"{proc.stdout} {proc.stderr}"
             )
         data = json.loads(proc.stdout)
@@ -356,7 +356,7 @@ def verify_sculta_fixture(path: pathlib.Path, *, expect_ok: bool = True) -> dict
         return data
     else:
         if proc.returncode == 0:
-            raise AssertionError(f"Invalid fixture {path.name} unexpectedly passed sculta eval!")
+            raise AssertionError(f"Invalid fixture {path.name} unexpectedly passed agent3d eval!")
         return {"ok": False, "returncode": proc.returncode, "output": proc.stdout or proc.stderr}
 
 
@@ -377,7 +377,7 @@ def count_o200k_tokens(obj_or_text: Any) -> int:
 
 
 class McpClient:
-    """Line-delimited JSON-RPC 2.0 stdio client for sculta-mcp and sculta-print --mcp."""
+    """Line-delimited JSON-RPC 2.0 stdio client for agent3d-mcp and agent3d-print --mcp."""
 
     def __init__(self, cmd: list[str], *, cwd: pathlib.Path = REPO_ROOT, timeout: float = 15.0):
         self.cmd = [str(c) for c in cmd]
@@ -466,7 +466,7 @@ class McpClient:
             {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {},
-                "clientInfo": {"name": "sculta-print-e2e", "version": "1.0.0"},
+                "clientInfo": {"name": "agent3d-print-e2e", "version": "1.0.0"},
             },
         )
         if "error" in resp:
@@ -997,7 +997,7 @@ def write_binary_box_stl(
         (p100, p110, p111),
         (p100, p111, p101),
     ]
-    buf = bytearray(b"sculta-print e2e generated binary STL".ljust(80, b"\x00"))
+    buf = bytearray(b"agent3d-print e2e generated binary STL".ljust(80, b"\x00"))
     buf.extend(struct.pack("<I", len(tris)))
     for a, b, c in tris:
         ux, uy, uz = b[0] - a[0], b[1] - a[1], b[2] - a[2]
@@ -1509,5 +1509,5 @@ def extract_bbox_size_mm(obj: Any) -> tuple[float, float, float] | None:
     return None
 
 
-def temp_dir(prefix: str = "sculta_print_e2e_") -> tempfile.TemporaryDirectory[str]:
+def temp_dir(prefix: str = "agent3d_print_e2e_") -> tempfile.TemporaryDirectory[str]:
     return tempfile.TemporaryDirectory(prefix=prefix)

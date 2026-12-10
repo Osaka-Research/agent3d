@@ -1,0 +1,21 @@
+[package]
+name = "agent3d-cad"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Opt-in mechanical CAD, STEP/NURBS import, NURBS surfacing, CNC machinability DFM, and ISO 286 tolerance plugin for Agent3D"
+
+[[bin]]
+name = "agent3d-cad"
+path = "src/main.rs"
+
+[dependencies]
+agent3d-core = { path = "../agent3d-core" }
+agent3d-lang = { path = "../agent3d-lang" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+smallvec = "1.13"
+thiserror = "2.0"
+
+[lints]
+workspace = true

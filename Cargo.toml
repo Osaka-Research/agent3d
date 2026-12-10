@@ -1,20 +1,20 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/sculta-core",
-    "crates/sculta-lang",
-    "crates/sculta-cli",
-    "crates/sculta-mcp",
-    "crates/sculta-server",
-    "crates/sculta-wasm",
-    "crates/sculta-print",
-    "crates/sculta-cad",
+    "crates/agent3d-core",
+    "crates/agent3d-lang",
+    "crates/agent3d-cli",
+    "crates/agent3d-mcp",
+    "crates/agent3d-server",
+    "crates/agent3d-wasm",
+    "crates/agent3d-print",
+    "crates/agent3d-cad",
 ]
 default-members = [
-    "crates/sculta-core",
-    "crates/sculta-lang",
-    "crates/sculta-cli",
-    "crates/sculta-mcp",
+    "crates/agent3d-core",
+    "crates/agent3d-lang",
+    "crates/agent3d-cli",
+    "crates/agent3d-mcp",
 ]
 
 [workspace.package]

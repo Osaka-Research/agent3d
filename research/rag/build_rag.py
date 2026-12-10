@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic stdlib-only RAG knowledge base builder for sculta-print.
+"""Deterministic stdlib-only RAG knowledge base builder for agent3d-print.
 
 Reads:
   - research/corpus/software.jsonl
@@ -161,7 +161,7 @@ def infer_software_tech(rec: dict[str, Any]) -> list[str]:
                 rec.get("output_formats"),
                 rec.get("cli_or_api_flags"),
                 rec.get("three_mf_metadata_schema"),
-                rec.get("relevance_to_sculta_print"),
+                rec.get("relevance_to_agent3d_print"),
             ]
         )
     ).lower()
@@ -186,7 +186,7 @@ def infer_paper_tech(rec: dict[str, Any]) -> list[str]:
                 rec.get("title"),
                 rec.get("summary"),
                 rec.get("key_algorithm"),
-                rec.get("relevance_to_sculta_print"),
+                rec.get("relevance_to_agent3d_print"),
             ]
         )
     ).lower()
@@ -429,8 +429,8 @@ def chunk_software(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
         text_arch = (
             f"Software: {name} ({cat}).\n"
             f"3MF & Metadata Schema: {rec['three_mf_metadata_schema']}\n"
-            f"Architectural Lessons for sculta-print: {rec['architectural_lessons_for_sculta_print']}\n"
-            f"Relevance to sculta-print: {rec['relevance_to_sculta_print']}"
+            f"Architectural Lessons for agent3d-print: {rec['architectural_lessons_for_agent3d_print']}\n"
+            f"Relevance to agent3d-print: {rec['relevance_to_agent3d_print']}"
         )
         chunks.append(
             make_chunk(
@@ -508,7 +508,7 @@ def chunk_manufacturers(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
             f"Manufacturer: {name} (id={eid}, segment={segment}, technologies={', '.join(rec['technologies'])}).\n"
             f"Representative models: {', '.join(rec['representative_models'])}.\n"
             f"Availability notes: {rec['availability_notes']}\n"
-            f"Relevance to sculta-print: {rec['relevance_to_sculta_print']}"
+            f"Relevance to agent3d-print: {rec['relevance_to_agent3d_print']}"
         )
         chunks.append(
             make_chunk(
@@ -676,7 +676,7 @@ def chunk_papers(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
         text_alg = (
             f"Paper: {title} ({rec['year']}, category={cat}, id={rec['doi_or_arxiv_id']}).\n"
             f"Key Algorithm: {rec['key_algorithm']}\n"
-            f"Relevance to sculta-print: {rec['relevance_to_sculta_print']}"
+            f"Relevance to agent3d-print: {rec['relevance_to_agent3d_print']}"
         )
         chunks.append(
             make_chunk(
@@ -684,7 +684,7 @@ def chunk_papers(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 domain="paper",
                 entity_id=eid,
                 title=title,
-                section="Key Algorithm & Sculta-Print Relevance",
+                section="Key Algorithm & Agent3D-Print Relevance",
                 text=text_alg,
                 source_url=rec["url"],
                 metadata=dict(meta),
@@ -1025,7 +1025,7 @@ def build_database(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Build sculta-print deterministic SQLite FTS5 + TF-IDF RAG DB.")
+    parser = argparse.ArgumentParser(description="Build agent3d-print deterministic SQLite FTS5 + TF-IDF RAG DB.")
     parser.add_argument("--db", type=Path, default=DEFAULT_DB_PATH, help="Output SQLite DB path.")
     parser.add_argument(
         "--emit-chunks-jsonl",

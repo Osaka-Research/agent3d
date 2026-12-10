@@ -1,0 +1,18 @@
+[package]
+name = "agent3d-mcp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "agent3d-mcp"
+path = "src/main.rs"
+
+[dependencies]
+agent3d-core = { path = "../agent3d-core" }
+agent3d-lang = { path = "../agent3d-lang" }
+serde_json = "1.0"
+
+[lints]
+workspace = true

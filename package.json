@@ -1,9 +1,9 @@
 {
-  "name": "sculta-3d",
+  "name": "agent3d",
   "version": "0.4.6",
   "description": "Lightweight pure-Rust headless 3D polyhedral modeling engine built for AI agents — CLI, ~0.8 MB WASM library, and MCP server.",
   "license": "GPL-3.0-or-later",
-  "author": "wrong-nebula",
+  "author": "Osaka-Research",
   "type": "module",
   "main": "./lib/index.mjs",
   "types": "./lib/index.d.ts",
@@ -25,28 +25,26 @@
       "types": "./lib/index.d.ts",
       "import": "./lib/workerd.mjs"
     },
-    "./sculta.wasm": {
+    "./agent3d.wasm": {
       "types": "./lib/wasm.d.ts",
-      "default": "./wasm/sculta.wasm"
+      "default": "./wasm/agent3d.wasm"
     },
     "./wasm": {
       "types": "./lib/wasm.d.ts",
-      "default": "./wasm/sculta.wasm"
+      "default": "./wasm/agent3d.wasm"
     },
-    "./wasm/sculta.wasm": "./wasm/sculta.wasm"
+    "./wasm/agent3d.wasm": "./wasm/agent3d.wasm"
   },
   "bin": {
-    "sculta": "bin/sculta.mjs",
-    "sculta-3d": "bin/sculta.mjs",
-    "sculta-mcp": "bin/sculta-mcp.mjs",
-    "sculta-3d-mcp": "bin/sculta-mcp.mjs"
+    "agent3d": "bin/agent3d.mjs",
+    "agent3d-mcp": "bin/agent3d-mcp.mjs"
   },
   "files": [
     "bin/",
     "lib/",
     "docs/",
-    "wasm/sculta.wasm",
-    "grammar/sculta_pipe.gbnf",
+    "wasm/agent3d.wasm",
+    "grammar/agent3d_pipe.gbnf",
     "SKILL.md",
     "AGENTS.md",
     "llms.txt",
@@ -54,7 +52,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build:wasm": "RUSTFLAGS=\"--remap-path-prefix=$HOME=/home -C target-feature=+simd128\" cargo build --locked --profile wasm-release --target wasm32-unknown-unknown -p sculta-wasm && mkdir -p wasm && cp target/wasm32-unknown-unknown/wasm-release/sculta_wasm.wasm wasm/sculta.wasm && (command -v wasm-opt >/dev/null 2>&1 && wasm-opt -Oz --enable-simd --enable-bulk-memory --enable-sign-ext --enable-mutable-globals --enable-nontrapping-float-to-int wasm/sculta.wasm -o wasm/sculta.wasm || true)",
+    "build:wasm": "RUSTFLAGS=\"--remap-path-prefix=$HOME=/home -C target-feature=+simd128\" cargo build --locked --profile wasm-release --target wasm32-unknown-unknown -p agent3d-wasm && mkdir -p wasm && cp target/wasm32-unknown-unknown/wasm-release/agent3d_wasm.wasm wasm/agent3d.wasm && (command -v wasm-opt >/dev/null 2>&1 && wasm-opt -Oz --enable-simd --enable-bulk-memory --enable-sign-ext --enable-mutable-globals --enable-nontrapping-float-to-int wasm/agent3d.wasm -o wasm/agent3d.wasm || true)",
     "test": "node tests/npm_smoke.mjs"
   },
   "keywords": [
@@ -72,15 +70,15 @@
     "stl",
     "wasm",
     "rust",
-    "sculta"
+    "agent3d"
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/wrong-nebula/sculta.git"
+    "url": "git+https://github.com/Osaka-Research/agent3d.git"
   },
-  "homepage": "https://github.com/wrong-nebula/sculta#readme",
+  "homepage": "https://github.com/Osaka-Research/agent3d#readme",
   "bugs": {
-    "url": "https://github.com/wrong-nebula/sculta/issues"
+    "url": "https://github.com/Osaka-Research/agent3d/issues"
   },
   "engines": {
     "node": ">=18.0.0"

@@ -1,12 +1,12 @@
-# Sculta-Print Research Knowledge Base & RAG Index
+# Agent3D-Print Research Knowledge Base & RAG Index
 
-Pure-text structured research corpus, deterministic stdlib-only SQLite FTS5 + TF-IDF hybrid RAG index, and automated validation suite supporting `crates/sculta-print` (Milestone M1–M3).
+Pure-text structured research corpus, deterministic stdlib-only SQLite FTS5 + TF-IDF hybrid RAG index, and automated validation suite supporting `crates/agent3d-print` (Milestone M1–M3).
 
 ---
 
 ## 1. Zero-Bloat & Workspace Isolation Architecture
 
-- **Zero Core Binary / WASM / npm Footprint:** `research/` is completely outside `Cargo.toml` (`workspace.members` and `default-members`) and `package.json` (`files`). It adds **0 bytes** to `sculta`, `sculta-mcp`, `wasm/sculta.wasm`, and npm tarballs, and **0 tokens** to core `sculta-mcp`.
+- **Zero Core Binary / WASM / npm Footprint:** `research/` is completely outside `Cargo.toml` (`workspace.members` and `default-members`) and `package.json` (`files`). It adds **0 bytes** to `agent3d`, `agent3d-mcp`, `wasm/agent3d.wasm`, and npm tarballs, and **0 tokens** to core `agent3d-mcp`.
 - **Controlled Storage (`< 2 MB` Index):** Instead of committing multi-megabyte binary PDFs, scraped HTML dumps, or external vector-DB weights, all primary research is distilled into normalized UTF-8 JSONL records (`~283.5 KB` raw across corpora + `nurb_inspection.md`) and indexed into a single deterministic, `VACUUM`-compacted SQLite database (`research/rag/sculta_print_kb.sqlite`, `~1.72 MiB`, strictly `< 2 MiB`).
 - **Zero External Runtime Dependencies:** Both `build_rag.py` and `query_rag.py` use **Python 3 stdlib only** (`sqlite3` with FTS5 `porter unicode61`, `json`, `re`, `hashlib`, `math`, `pathlib`). `validate_kb.py` uses `jsonschema` when installed and ships a strict pure-stdlib Draft 2020-12 fallback (`--stdlib-only`).
 
@@ -47,7 +47,7 @@ research/
 |---|---:|---:|---|
 | `corpus/software.jsonl` | 59 | 177 | Slicers, mesh repair/analysis, host/fleet/spool tools, firmware, programmatic CAD/CLI, modern agentic CAD (`nurb`, `nurb_benchmarks`). |
 | `corpus/manufacturers.jsonl` | 22 | 160 | Direct local/cloud protocols, auth/LAN modes, monitoring/sensors, and troubleshooting/fault codes (chunked by aspect + 72 per-fault chunks). Undocumented interfaces are explicitly marked `not_publicly_documented` or `unavailable`. |
-| `corpus/papers.jsonl` | 49 | 98 | Balanced across 7 mesh-optimization & printability categories with verified DOIs/arXiv IDs (`10.*` / `arXiv:*`) and algorithmic mappings to `sculta-print`. |
+| `corpus/papers.jsonl` | 49 | 98 | Balanced across 7 mesh-optimization & printability categories with verified DOIs/arXiv IDs (`10.*` / `arXiv:*`) and algorithmic mappings to `agent3d-print`. |
 | `reports/nurb_inspection.md` | 1 (13 subsections) | 13 | Deep architectural analysis of `Shpigford/nurb` (`v1.6.0`/`v1.17.0`) and `Shpigford/nurb-benchmarks`. |
 | **Total** | **130 + 1 report** | **448** | **Bit-identical deterministic SQLite index (`sculta_print_kb.sqlite`)** |
 
